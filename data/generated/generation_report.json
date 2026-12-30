@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "orders": 2000,
+  "payments": 2030,
+  "refund_rows": 270,
+  "batches": 150,
+  "bank_rows": 150,
+  "scenarios": {
+    "bank_shortfall": 3,
+    "chargeback": 15,
+    "chargeback_reversed": 10,
+    "clean": 1724,
+    "currency_mismatch": 10,
+    "date_boundary": 20,
+    "delayed_settlement": 5,
+    "duplicate_payment": 20,
+    "duplicate_refund": 10,
+    "fee_arithmetic": 5,
+    "fee_overcharge": 10,
+    "full_refund": 40,
+    "missing_bank_deposit": 3,
+    "missing_payment": 20,
+    "missing_txn_id": 25,
+    "multi_partial_refund": 30,
+    "partial_refund": 150,
+    "split_payment": 30,
+    "unexpected_deposit": 3,
+    "wrong_amount": 20
+  }
+}
