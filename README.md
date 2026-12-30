@@ -2,254 +2,336 @@
 
 ### Evidence-First Financial Reconciliation Platform
 
-**Every transaction accounted for. Every discrepancy explained. Every decision traceable.**
+**Deterministic matching. Explainable exceptions. Traceable human decisions.**
 
-ReconcileFlow is a portfolio project that demonstrates how financial reconciliation workflows can be structured around deterministic matching, evidence-backed exception handling, human review and auditable decisions.
+ReconcileFlow is a Python-based financial reconciliation application designed to demonstrate how transaction data from multiple financial sources can be normalized, matched, investigated and reconciled through a controlled workflow.
 
-It brings together order records, payment gateway transactions, settlement reports, refunds and bank deposits into one reconciliation workflow.
+It connects order records, payment gateway transactions, refunds, settlement reports and bank deposits, with a focus on data integrity, explainability and human oversight.
 
-> **Project status:** Portfolio demonstration using synthetic data. It is not certified accounting software and has not been validated against live financial institution data.
+**Project type:** Independent engineering portfolio project  
+**Status:** Working local application  
+**Data:** Synthetic financial transactions  
+**Interface:** Streamlit  
+**Persistence:** SQLite
 
-## Why this project?
+---
 
-Financial reconciliation often involves multiple files with inconsistent schemas, duplicate records, timing differences, fees, refunds and incomplete references.
+## 1. Problem Statement
 
-A useful workflow must do more than identify matching amounts. It should:
+Financial reconciliation is rarely a straightforward comparison of two amounts.
 
-- Normalize inconsistent source data.
-- Match transactions using explainable rules.
-- Avoid automatically confirming uncertain matches.
-- Identify and categorize discrepancies.
-- Preserve the evidence behind each decision.
-- Allow reviewers to investigate and record outcomes.
-- Maintain a traceable history of review actions.
+Different systems use different transaction identifiers, column names, timestamps and reporting formats. Realistic reconciliation scenarios also involve:
 
-ReconcileFlow was built to demonstrate these principles in a working application.
+- Duplicate payment and refund records.
+- Missing or unmatched transactions.
+- Partial and full refunds.
+- Settlement timing differences.
+- Processing fees and fee discrepancies.
+- Chargebacks and reversals.
+- Missing, short or unexpected bank deposits.
 
-## Core capabilities
+A reliable reconciliation workflow must identify discrepancies without incorrectly confirming transactions.
 
-### 1. Multi-source ingestion and normalization
+ReconcileFlow explores this problem through a structured, evidence-first approach.
 
-- Import orders, gateway payments, refunds, settlement batches, settlement lines and bank statements.
-- Map different source column names into a common internal schema.
-- Validate required fields and transaction values.
-- Preserve source references and row-level evidence.
+## 2. What It Does
 
-### 2. Deterministic transaction matching
+### Source ingestion and normalization
 
-- Match orders against gateway payments.
-- Reconcile gateway transactions against settlement records.
-- Identify unmatched, duplicate, amount-mismatch and ambiguous records.
-- Use matching scores to prioritize suggestions rather than automatically approving uncertain matches.
-- Keep matching logic separate from evaluation ground truth.
+Processes six financial data sources:
 
-### 3. Settlement and refund reconciliation
+| Source           | Purpose                        |
+| ---------------- | ------------------------------ |
+| Orders           | Original transaction records   |
+| Gateway          | Payment processor transactions |
+| Refunds          | Refund transactions            |
+| Settlements      | Settlement batch summaries     |
+| Settlement lines | Individual settlement entries  |
+| Bank             | Bank deposit records           |
 
-- Check settlement batch totals and individual transaction lines.
-- Identify fee discrepancies and arithmetic differences.
-- Reconcile full and partial refunds.
-- Identify chargebacks, reversals and delayed settlements.
-- Compare expected settlements against bank deposits.
-- Flag missing and unexpected deposits for investigation.
+The ingestion workflow supports source-column mapping, normalization and validation before reconciliation.
 
-### 4. Human-in-the-loop exception review
+### Deterministic matching engine
 
-- Centralized exception review workspace.
-- Filter and investigate discrepancies.
-- Inspect associated transaction evidence and source records.
-- Record reviewer decisions with required reasons or notes.
-- Support investigation, clarification and escalation workflows.
-- Persist exception decisions using SQLite.
+Implements rule-based transaction matching across financial sources.
 
-### 5. Audit trail and reporting
+Key capabilities:
 
-- Record reviewer actions, timestamps, status changes and reasons.
-- Maintain a hash-linked audit history.
-- Export reconciliation and exception information for further analysis.
-- Keep operational review separate from matching and evaluation logic.
+- Order-to-payment matching.
+- Payment-to-settlement matching.
+- Duplicate detection.
+- Unmatched transaction identification.
+- Amount discrepancy detection.
+- Review suggestions for uncertain matches.
 
-## Technology stack
+A key design principle is **safe abstention**: a weak or ambiguous match should be surfaced for investigation rather than automatically confirmed.
 
-| Area                | Technology            |
-| ------------------- | --------------------- |
-| Language            | Python                |
-| Application         | Streamlit             |
-| Data processing     | Pandas                |
-| Database            | SQLite                |
-| File handling       | CSV, Excel / openpyxl |
-| Financial precision | Integer paise         |
-| Testing             | pytest                |
-| Version control     | Git, GitHub           |
+### Settlement and financial checks
 
-The application is designed to run locally without paid APIs or external LLM dependencies.
+The settlement reconciliation workflow examines:
 
-## Architecture
+- Gross transaction totals.
+- Processing fees.
+- Net settlement calculations.
+- Refund adjustments.
+- Chargebacks and reversals.
+- Settlement timing.
+- Bank deposit discrepancies.
+
+Financial calculations use integer paise to avoid floating-point rounding errors.
+
+### Exception review and human oversight
+
+Exceptions are intended to be investigated through a centralized review workflow.
+
+The review process supports:
+
+- Exception classification and filtering.
+- Inspection of supporting transaction evidence.
+- Reviewer decisions and explanations.
+- Status transitions and validation.
+- Persistent review records.
+- Audit history.
+
+Matching and reviewer decisions are separate operations. The application does not treat a suggested match as an approved financial decision.
+
+### Persistence and reporting
+
+SQLite provides local persistence for review-related records.
+
+The project also includes reconciliation and evaluation workflows to inspect detected discrepancies and compare matching results against synthetic ground truth.
+
+---
+
+## 3. Architecture
 
 ```text
-Source Files
-    |
-    v
-Ingestion & Column Mapping
-    |
-    v
-Validation & Normalization
-    |
-    v
-Deterministic Matching Engine
-    |
-    +---- Order ↔ Gateway
-    |
-    +---- Gateway ↔ Settlement
-    |
-    +---- Refund & Chargeback Checks
-    |
-    +---- Settlement ↔ Bank
-    |
-    v
-Exception Classification
-    |
-    v
-Human Review Workspace
-    |
-    v
-SQLite Decisions & Audit History
-    |
-    v
-Reports & Exports
+       FINANCIAL SOURCE FILES
+                 |
+                 v
+       INGESTION & COLUMN MAPPING
+                 |
+                 v
+        VALIDATION & NORMALIZATION
+                 |
+                 v
+       DETERMINISTIC MATCHING ENGINE
+                 |
+          +------+------+
+          |             |
+          v             v
+    ORDER / PAYMENT   PAYMENT /
+       MATCHING       SETTLEMENT
+          |             |
+          +------+------+
+                 |
+                 v
+       SETTLEMENT RECONCILIATION
+                 |
+                 v
+        EXCEPTION CLASSIFICATION
+                 |
+                 v
+        HUMAN REVIEW WORKSPACE
+                 |
+                 v
+        SQLITE PERSISTENCE
+                 |
+                 v
+        AUDIT HISTORY & EXPORTS
 ```
 
-## Run locally
+The design separates ingestion, matching, reconciliation, evaluation and review responsibilities rather than putting all business logic inside the Streamlit interface.
 
-### Requirements
+---
 
-- Python 3.11 or newer
+## 4. Technology Stack
+
+| Component              | Technology    |
+| ---------------------- | ------------- |
+| Programming language   | Python        |
+| User interface         | Streamlit     |
+| Data manipulation      | Pandas        |
+| Database               | SQLite        |
+| Spreadsheet processing | openpyxl      |
+| Data formats           | CSV, XLSX     |
+| Financial arithmetic   | Integer paise |
+| Automated testing      | pytest        |
+| Version control        | Git           |
+
+The application is designed to run locally without requiring paid APIs or external LLM services.
+
+---
+
+## 5. Getting Started
+
+### Prerequisites
+
+- Python 3.11+
 - Git
 - Windows, macOS or Linux
 
-### Windows PowerShell
+### Clone the repository
 
-Clone the repository:
-
-```powershell
+```bash
 git clone https://github.com/bibliophile17/reconcileflow.git
 cd reconcileflow
 ```
 
-Create and activate a virtual environment:
+### Create a virtual environment
+
+Windows PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+macOS / Linux:
 
-```powershell
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Install dependencies
+
+```bash
 python -m pip install -r requirements.txt
 ```
 
-Run the tests:
+### Generate demonstration data
 
-```powershell
-python -m pytest -q
-```
-
-Launch the application:
-
-```powershell
-python -m streamlit run app.py
-```
-
-Open the local Streamlit URL displayed in the terminal.
-
-## Try the synthetic demonstration
-
-The project includes a synthetic data generator:
-
-```powershell
+```bash
 python -m scripts.generate_sample_data
 ```
 
-The generated source files are placed under:
+### Run automated tests
 
-```text
-data/generated/sources/
-```
-
-Available source files:
-
-| File                   | Description                   |
-| ---------------------- | ----------------------------- |
-| `orders.csv`           | Customer order records        |
-| `gateway.csv`          | Payment gateway transactions  |
-| `refunds.csv`          | Refund records                |
-| `settlements.csv`      | Settlement batch summaries    |
-| `settlement_lines.csv` | Individual settlement entries |
-| `bank.csv`             | Bank deposit records          |
-
-Use the application's Overview and synthetic demo workflow, or upload the corresponding source files through the relevant import sections.
-
-Ground-truth files, where provided, are reserved for evaluation. They must never be used by the matching engine to make transaction decisions.
-
-## Testing and evaluation
-
-The project includes automated tests for core reconciliation behavior, data validation, matching logic, settlement calculations and exception handling.
-
-Run:
-
-```powershell
+```bash
 python -m pytest -q
 ```
 
-Additional project commands:
+### Run matching
 
-```powershell
-python -m scripts.demo
-python -m scripts.evaluate
+```bash
+python -m scripts.run_matching
 ```
 
-The evaluation workflow is intended to measure matching and discrepancy-detection behavior against known synthetic scenarios.
+### Run settlement reconciliation
 
-Synthetic test performance should not be interpreted as real-world accounting accuracy.
+```bash
+python -m scripts.run_settlement
+```
 
-## Engineering principles
+### Launch the application
 
-- **Evidence before decisions:** every exception should be explainable through its underlying records.
-- **Safe abstention:** uncertain matches should be reviewed rather than automatically confirmed.
-- **Financial precision:** monetary calculations use integer paise to avoid floating-point rounding errors.
-- **Separation of concerns:** ingestion, matching, evaluation, persistence and review are handled separately.
-- **Human oversight:** reviewer decisions are explicit and recorded.
-- **Traceability:** source references and review history remain connected to exceptions.
-- **Honest evaluation:** synthetic ground truth is used for measurement, not as an input to matching.
+```bash
+python -m streamlit run app.py
+```
 
-## Documentation
-
-Further technical details are available in `docs/`:
-
-- `ARCHITECTURE.md` — system structure and design decisions.
-- `MATCHING_METHODOLOGY.md` — matching rules and methodology.
-- `ACCOUNTING_ASSUMPTIONS.md` — reconciliation assumptions.
-- `EVALUATION_REPORT.md` — synthetic evaluation results.
-- `DEMO_SCRIPT.md` — demonstration walkthrough.
-
-## Current limitations
-
-This is an independently developed portfolio demonstration, not a production accounting platform.
-
-- Uses synthetic data; real-world accuracy has not been established.
-- Supports INR rather than multi-currency accounting.
-- SQLite is local to one machine.
-- Reviewer names are entered manually and are not authenticated identities.
-- The audit hash chain can detect certain modifications, but it is not tamper-proof; someone with access to the database can rebuild it.
-- Uploaded files and imports are not retained as a permanent source archive.
-- Exceptions and their source rows, along with review decisions, are persisted.
-- Approve and reject actions are final.
-- PDF export is not currently supported.
-
-## Author
-
-**GitHub:** [@bibliophile17](https://github.com/bibliophile17)
-
-Built as a hands-on exploration of financial data workflows, deterministic reconciliation, exception management, human oversight and auditability.
+Streamlit will display the local application URL in the terminal.
 
 ---
+
+## 6. Demonstration Data
+
+The synthetic data generator creates financial records containing both normal transactions and deliberately introduced reconciliation scenarios.
+
+Generated source files are stored in:
+
+```text
+data/
+└── generated/
+    ├── sources/
+    │   ├── orders.csv
+    │   ├── gateway.csv
+    │   ├── refunds.csv
+    │   ├── settlements.csv
+    │   ├── settlement_lines.csv
+    │   └── bank.csv
+    │
+    └── ground_truth/
+```
+
+Ground-truth records are reserved for evaluating matching and discrepancy-detection results. They are not used as inputs to the matching engine.
+
+---
+
+## 7. Engineering Decisions
+
+Several implementation choices are deliberate.
+
+**Financial precision**
+
+Monetary values are represented using integer paise instead of binary floating-point arithmetic.
+
+**Deterministic matching**
+
+Matching decisions are based on explicit rules rather than opaque model-generated conclusions.
+
+**Safe abstention**
+
+When the available evidence is insufficient, the system should expose uncertainty instead of forcing a match.
+
+**Separation of evaluation and execution**
+
+Ground truth is reserved for measuring system behavior, not influencing transaction matching.
+
+**Human accountability**
+
+Review decisions require an explicit reviewer action and supporting explanation.
+
+**Data lineage**
+
+Transaction evidence should retain its connection to the original source records, including source references and row-level context.
+
+---
+
+## 8. Testing and Evaluation
+
+The project includes automated tests covering the reconciliation engine and its supporting workflows.
+
+The testing approach focuses on:
+
+- Expected matching behavior.
+- Duplicate and missing transaction handling.
+- Amount and settlement discrepancies.
+- Refund and chargeback scenarios.
+- Financial arithmetic.
+- Exception review and state transitions.
+- Persistence and audit history.
+
+Run the complete suite:
+
+```bash
+python -m pytest -q
+```
+
+Synthetic evaluation results are useful for verifying known scenarios, but they do not establish accuracy on real payment processor or bank data.
+
+---
+
+## 9. Limitations and Scope
+
+ReconcileFlow is a local engineering demonstration, not a production financial control system.
+
+Current boundaries include:
+
+- Synthetic data rather than live financial institution integrations.
+- INR-focused demonstration data.
+- Local SQLite persistence rather than a distributed database.
+- No external accounting-system integrations.
+- No authenticated multi-user reviewer infrastructure.
+- No claim of regulatory compliance or production security certification.
+- Synthetic evaluation results cannot establish real-world reconciliation accuracy.
+
+These limitations are documented to distinguish implemented functionality from future production requirements.
+
+---
+
+## 10. Repository
+
+**GitHub:** https://github.com/bibliophile17/reconcileflow
+
+ReconcileFlow demonstrates practical engineering work across financial data ingestion, deterministic transaction matching, exception handling, data validation, persistence and human-in-the-loop workflows.
